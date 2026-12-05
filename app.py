@@ -22,7 +22,21 @@ except Exception:  # rag.py 가 없거나 오류가 있어도 대시보드는 �
     R = types.ModuleType('rag')
 
 TEAM = '11조'  # 화면 맨 아래에 보이는 조 번호 (학번 · 이름은 넣지 않는다)
-PDF_DIR = os.path.join(ROOT, 'docs', 'pdf')
+
+
+def _find_pdf_dir():
+    """docs/pdf 를 먼저 보고, 없으면 PDF 가 들어 있는 다른 폴더(docs, 저장소 맨 위 등)를 찾는다."""
+    first = [os.path.join(ROOT, 'docs', 'pdf'), os.path.join(ROOT, 'docs'), ROOT]
+    for d in first:
+        if os.path.isdir(d) and any(n.lower().endswith('.pdf') for n in os.listdir(d)):
+            return d
+    for d, _, files in os.walk(ROOT):
+        if 'extra' not in d and any(n.lower().endswith('.pdf') for n in files):
+            return d
+    return first[0]
+
+
+PDF_DIR = _find_pdf_dir()
 CSV_PATH = os.path.join(ROOT, 'data', 'pokemon.csv')
 SIX = ['HP', '공격', '방어', '특수공격', '특수방어', '스피드']
 
@@ -57,6 +71,9 @@ df = data()
 st.sidebar.header('PDF 올리기')
 uploads = st.sidebar.file_uploader('검색 대상에 더할 PDF', type=['pdf'], accept_multiple_files=True)
 
+if not os.path.isdir(PDF_DIR) or not any(n.lower().endswith('.pdf') for n in os.listdir(PDF_DIR)):
+    st.error('PDF 를 찾지 못했습니다. GitHub 저장소의 docs/pdf 폴더에 PDF 4개를 올린 뒤 앱을 다시 시작하세요.')
+    st.stop()
 pages = list(base_pages())
 for f in uploads or []:
     pages += pages_from_upload(f.name, f.getvalue())
